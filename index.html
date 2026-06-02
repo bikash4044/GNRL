@@ -33,14 +33,59 @@
         
         .dashboard-container { max-width: 1200px; margin: 0 auto; }
 
-        /* Header */
-        .header-container { 
-            display: flex; justify-content: space-between; align-items: flex-end; 
-            margin-bottom: 25px; border-bottom: 3px solid var(--gnrl-blue); padding-bottom: 15px;
+        /* Navbar */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--card-bg);
+            padding: 5px 25px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            margin: -20px -20px 25px -20px;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
         }
-        h1 { margin: 0 0 5px 0; color: var(--gnrl-blue); text-transform: uppercase; letter-spacing: 1px; font-size: 24px;}
-        .subtitle { color: var(--text-muted); font-weight: 500; font-size: 14px;}
-        
+        .nav-logo-left {
+            height: 50px; /* <-- CHANGE CLIPREAI LOGO HEIGHT HERE */
+            width: auto;
+            display: block;
+        }
+        .nav-logo-right {
+            height: 50px; /* <-- CHANGE RUVISION LOGO HEIGHT HERE */
+            width: auto;
+            display: block;
+        }
+        .nav-left, .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .nav-center {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+        }
+        .nav-titles { display: flex; flex-direction: column; align-items: center; }
+        .nav-titles h1 { margin: 0; color: var(--gnrl-blue); text-transform: uppercase; letter-spacing: 1px; font-size: 18px;}
+        .nav-titles .subtitle { color: var(--text-muted); font-weight: 500; font-size: 12px;}
+
+        .nav-clock {
+            font-weight: 600;
+            color: var(--gnrl-blue);
+            text-align: center;
+            line-height: 1.1;
+        }
+        .nav-clock .date-text {
+            font-size: 0.75em;
+        }
+        .nav-clock .time-text {
+            font-size: 1.05em;
+            letter-spacing: 1px;
+        }
+
         .export-btn {
             background-color: var(--gnrl-blue); color: white; border: none; padding: 10px 20px; border-radius: 4px;
             font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.2s;
@@ -149,7 +194,17 @@
             100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
         }
 
-        .chart-container { background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .chart-container { 
+            background: var(--card-bg); 
+            padding: 20px; 
+            border-radius: 8px; 
+            border: 1px solid var(--border-color); 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); 
+            position: relative;
+            width: auto;
+            height: 450px;
+            box-sizing: border-box;
+        }
 
         /* Modal Overlays */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(26, 37, 47, 0.8); z-index: 1000; justify-content: center; align-items: center; }
@@ -176,17 +231,26 @@
 </head>
 <body>
 
-    <div class="dashboard-container">
-        <div class="header-container">
-            <div>
+    <nav class="navbar">
+        <div class="nav-left">
+            <img src="1.png" alt="Logo" class="nav-logo-left">
+            <div id="nav-clock" class="nav-clock"></div>
+        </div>
+        <div class="nav-center">
+            <div class="nav-titles">
                 <h1 id="station-title">GNRL Operational Desk</h1>
                 <div class="subtitle">7-Day Meteorological Anomaly Tracking System</div>
             </div>
+        </div>
+        <div class="nav-right">
             <button class="export-btn" id="export-btn" onclick="exportReport()">
                 Download Operations Report
             </button>
+            <img src="RuVision-01.png" alt="Ruvision Logo" class="nav-logo-right">
         </div>
+    </nav>
 
+    <div class="dashboard-container">
         <div id="global-alerts"></div>
         <div class="forecast-grid" id="forecast-grid"></div>
 
@@ -215,6 +279,32 @@
         const summerendDoy = 270;  
         let reportText = ""; 
 
+        function formatDisplayDate(dateStr) {
+            const parts = dateStr.split('-'); // YYYY-MM-DD
+            const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            let monthName = months[parseInt(parts[1], 10) - 1];
+            if (monthName.length > 5) {
+                monthName = monthName.substring(0, 3);
+            }
+            return `${parts[2]} ${monthName} ${parts[0]}`;
+        }
+
+        function updateClock() {
+            const clockEl = document.getElementById('nav-clock');
+            if (clockEl) {
+                const now = new Date();
+                const yyyy = now.getFullYear();
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                const hh = String(now.getHours()).padStart(2, '0');
+                const min = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                
+                clockEl.innerHTML = `<div class="date-text">${yyyy}-${mm}-${dd}</div><div class="time-text">${hh}:${min}:${ss}</div>`;
+            }
+        }
+        setInterval(updateClock, 1000);
+
         async function initDashboard() {
             try {
                 const response = await fetch('warning.json');
@@ -232,6 +322,7 @@
                 data['7days_forecast'].forEach((day, index) => {
                     const hist = data.historical_stats[index];
                     const descLower = day.desc.toLowerCase();
+                    const displayDate = formatDisplayDate(day.date);
                     
                     // --- PRECIPITATION ALERT LOGIC ---
                     let precipClass = 'green'; let precipText = 'Precipitation: No Warning'; let weatherIcon = '☀️';
@@ -286,7 +377,7 @@
                     const customMaxColor = isDarkTheme && tempClass !== 'green' ? '#ff8080' : tempColor;
 
                     if (precipClass !== 'green' || tempClass !== 'green') {
-                        reportText += `DATE: ${day.date.substring(5)} | CONDITION: ${day.desc.toUpperCase()}\n`;
+                        reportText += `DATE: ${displayDate} | CONDITION: ${day.desc.toUpperCase()}\n`;
                         if (tempClass !== 'green') reportText += ` [!] ${tempText} | Max Forecast: ${maxForecast}°C (${differenceMath})\n`;
                         if (precipClass !== 'green') reportText += ` [!] ${precipText}\n`;
                         reportText += `--------------------------------------\n`;
@@ -302,7 +393,7 @@
                     card.innerHTML = `
                         <div class="${glassClass}">
                             <div class="card-header-row">
-                                <span class="date">${day.date.substring(5)}</span>
+                                <span class="date">${displayDate}</span>
                                 <span style="font-size:1.2em; text-shadow:none;">${weatherIcon}</span>
                             </div>
                             <div class="desc">${day.desc}</div>
@@ -334,7 +425,7 @@
                 new Chart(ctx, {
                     type: 'line',
                     data: {
-                        labels: data['7days_forecast'].map(d => d.date.substring(5)),
+                        labels: data['7days_forecast'].map(d => formatDisplayDate(d.date)),
                         datasets: [
                             { label: 'Forecast Temp (°C)', data: data['7days_forecast'].map(d => d.temp), borderColor: '#003a6c', backgroundColor: '#003a6c', borderWidth: 3, zIndex: 10, pointRadius: 5 },
                             { label: 'Historical Daily Max', data: data.historical_stats.map(d => d.daily_stat.max), borderColor: '#e74c3c', backgroundColor: 'rgba(231, 76, 60, 0.1)', pointBackgroundColor: '#e74c3c', borderWidth: 2, pointRadius: 4, fill: 2 },
@@ -343,7 +434,7 @@
                             { label: 'Historical Weekly Min', data: data.historical_stats.map(d => d.weekly_stat.min), borderColor: 'rgba(52, 152, 219, 0.4)', borderDash: [5, 5], borderWidth: 2, pointRadius: 0, fill: false }
                         ]
                     },
-                    options: { responsive: true, plugins: { title: { display: true, text: 'GNRL Parameter Tracking vs Historical Baselines' }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { title: { display: true, text: 'Temperature (°C)' } } } }
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: 'GNRL Parameter Tracking vs Historical Baselines' }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { title: { display: true, text: 'Temperature (°C)' } } } }
                 });
 
             } catch (error) { document.getElementById('global-alerts').innerHTML = `<div class="alert-banner red" style="display:block;">DATA FETCH ERROR: Unable to load warning.json. Ensure files are on a local server.</div>`; }
@@ -356,7 +447,7 @@
             modalContentBox.style.backgroundImage = `url('${gifFile}')`;
             modalGlassLayer.className = isDarkTheme ? 'modal-inner-glass theme-dark-glass' : 'modal-inner-glass';
 
-            document.getElementById('modal-date').innerHTML = `DATE: ${day.date} <span style="text-shadow:none;">${icon}</span>`;
+            document.getElementById('modal-date').innerHTML = `DATE: ${formatDisplayDate(day.date)} <span style="text-shadow:none;">${icon}</span>`;
             document.getElementById('modal-desc').innerHTML = `<span style="font-size: 0.9em; font-weight: normal;">${day.desc}</span>`;
             
             document.getElementById('modal-temps-stack').innerHTML = `
@@ -398,6 +489,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', initDashboard);
+        window.addEventListener('DOMContentLoaded', updateClock);
     </script>
 </body>
 </html>
