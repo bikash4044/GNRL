@@ -1,0 +1,182 @@
+{
+    "station": "Ahmedabad",
+    "7days_forecast": [
+        {
+            "date": "2026-06-01",
+            "doy": 152,
+            "temp": 42.0,
+            "desc": "Thunderstorm with rain"
+        },
+        {
+            "date": "2026-06-02",
+            "doy": 153,
+            "temp": 42.0,
+            "desc": "Thunderstorm with rain"
+        },
+        {
+            "date": "2026-06-03",
+            "doy": 154,
+            "temp": 41.0,
+            "desc": "Thunderstorm with rain"
+        },
+        {
+            "date": "2026-06-04",
+            "doy": 155,
+            "temp": 40.0,
+            "desc": "Generally cloudy sky"
+        },
+        {
+            "date": "2026-06-05",
+            "doy": 156,
+            "temp": 40.0,
+            "desc": "Partly cloudy sky"
+        },
+        {
+            "date": "2026-06-06",
+            "doy": 157,
+            "temp": 40.0,
+            "desc": "Partly cloudy sky"
+        },
+        {
+            "date": "2026-06-07",
+            "doy": 158,
+            "temp": 42.0,
+            "desc": "Partly cloudy sky"
+        }
+    ],
+    "historical_stats": [
+        {
+            "date": "2026-06-01",
+            "daily_stat": {
+                "min": 34.36966229064941,
+                "max": 41.75906662567139,
+                "avg": 39.4230904494751
+            },
+            "weekly_stat": {
+                "min": 31.029338905181888,
+                "max": 42.637250575866695,
+                "avg": 39.046351731550814
+            }
+        },
+        {
+            "date": "2026-06-02",
+            "daily_stat": {
+                "min": 34.78466131378173,
+                "max": 42.02669791717529,
+                "avg": 39.05198022304688
+            },
+            "weekly_stat": {
+                "min": 31.029338905181888,
+                "max": 42.12645963745117,
+                "avg": 38.9253059992545
+            }
+        },
+        {
+            "date": "2026-06-03",
+            "daily_stat": {
+                "min": 31.029338905181888,
+                "max": 41.998479856567386,
+                "avg": 38.60217324370728
+            },
+            "weekly_stat": {
+                "min": 31.029338905181888,
+                "max": 43.230468828430176,
+                "avg": 38.933885149263226
+            }
+        },
+        {
+            "date": "2026-06-04",
+            "daily_stat": {
+                "min": 31.391482435607912,
+                "max": 41.78715351501464,
+                "avg": 38.44867243630371
+            },
+            "weekly_stat": {
+                "min": 31.029338905181888,
+                "max": 43.230468828430176,
+                "avg": 38.92398700323051
+            }
+        },
+        {
+            "date": "2026-06-05",
+            "daily_stat": {
+                "min": 34.54159235290528,
+                "max": 42.12645963745117,
+                "avg": 38.80817720283203
+            },
+            "weekly_stat": {
+                "min": 31.029338905181888,
+                "max": 43.230468828430176,
+                "avg": 38.81315922913731
+            }
+        },
+        {
+            "date": "2026-06-06",
+            "daily_stat": {
+                "min": 35.262839540710445,
+                "max": 43.230468828430176,
+                "avg": 39.10726048969727
+            },
+            "weekly_stat": {
+                "min": 31.029338905181888,
+                "max": 43.230468828430176,
+                "avg": 38.728376072338
+            }
+        },
+        {
+            "date": "2026-06-07",
+            "daily_stat": {
+                "min": 35.17406825805664,
+                "max": 42.427497196350096,
+                "avg": 39.02655497755127
+            },
+            "weekly_stat": {
+                "min": 31.391482435607912,
+                "max": 43.230468828430176,
+                "avg": 38.72241405410331
+            }
+        }
+    ],
+    "warnings": [
+        {
+            "date": "2026-06-01",
+            "station": "Ahmedabad",
+            "forecasted_temp": 42.0,
+            "forecasted_desc": "Thunderstorm with rain",
+            "events": [
+                {
+                    "parameter": "Max Temperature",
+                    "reason": "Forecasted Temp out of Daily/Weekly Historical Bounds"
+                },
+                {
+                    "parameter": "Severe Weather",
+                    "reason": "Thunderstorm detected in text forecast"
+                }
+            ]
+        },
+        {
+            "date": "2026-06-02",
+            "station": "Ahmedabad",
+            "forecasted_temp": 42.0,
+            "forecasted_desc": "Thunderstorm with rain",
+            "events": [
+                {
+                    "parameter": "Severe Weather",
+                    "reason": "Thunderstorm detected in text forecast"
+                }
+            ]
+        },
+        {
+            "date": "2026-06-03",
+            "station": "Ahmedabad",
+            "forecasted_temp": 41.0,
+            "forecasted_desc": "Thunderstorm with rain",
+            "events": [
+                {
+                    "parameter": "Severe Weather",
+                    "reason": "Thunderstorm detected in text forecast"
+                }
+            ]
+        }
+    ]
+}

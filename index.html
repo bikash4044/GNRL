@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather Anomaly Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #334155;
+            --alert-blue: #3b82f6;
+            --alert-green: #22c55e;
+            --alert-yellow: #eab308;
+            --alert-orange: #f97316;
+            --alert-red: #ef4444;
+            --border: #e2e8f0;
+        }
+        
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg); color: var(--text-main); margin: 0; padding: 20px; }
+        .dashboard-container { max-width: 1200px; margin: 0 auto; }
+
+        .header-container { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+        h1 { margin: 0 0 5px 0; }
+        .subtitle { color: #64748b; }
+        
+        .export-btn {
+            background-color: var(--text-main); color: white; border: none; padding: 10px 16px; border-radius: 6px;
+            font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.2s;
+        }
+        .export-btn:hover { background-color: #0f172a; }
+        .export-btn.success { background-color: var(--alert-green); }
+
+        #global-alerts { margin-bottom: 20px; }
+        .alert-banner { padding: 12px 16px; border-radius: 6px; margin-bottom: 10px; font-weight: bold; }
+        .alert-banner.red { background-color: #fee2e2; color: var(--alert-red); border-left: 5px solid var(--alert-red); }
+
+        .forecast-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        
+        /* Shared structural styles for cards and modals to contain animations */
+        .animated-container {
+            position: relative;
+            overflow: hidden;
+        }
+        .animated-container > * {
+            position: relative;
+            z-index: 2; /* Keeps text above the background animations */
+        }
+
+        .day-card {
+            background-color: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 15px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1); display: flex; flex-direction: column; border-top: 4px solid var(--border);
+            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .day-card:hover { transform: translateY(-3px); box-shadow: 0 6px 12px rgba(0,0,0,0.1); }
+        .date { font-size: 1.1em; color: var(--text-main); font-weight: bold; margin-bottom: 5px;}
+        .desc { font-size: 0.85em; margin: 10px 0; height: 35px; line-height: 1.2;}
+        .temps { font-size: 1.5em; margin-bottom: 10px; font-weight: bold;}
+        .historical { font-size: 0.8em; color: #64748b; margin-bottom: 15px;}
+        
+        /* --- HARDWARE-ACCELERATED ANIMATED THEMES --- */
+        
+        /* 1. Rain: Smooth falling lines using translateY */
+        .theme-rain { border-top-color: var(--alert-blue); background-color: #f0f8ff; }
+        .theme-rain::before {
+            content: ''; position: absolute; top: -100%; left: 0; right: 0; bottom: 0; z-index: 0;
+            background-image: repeating-linear-gradient(160deg, transparent 0, transparent 15px, rgba(59, 130, 246, 0.15) 15px, rgba(59, 130, 246, 0.15) 17px);
+            animation: rainFall 0.8s linear infinite; pointer-events: none;
+        }
+        @keyframes rainFall { to { transform: translateY(100%); } }
+
+        /* 2. Thunderstorm: Dark moody base + bright opacity flash */
+        .theme-storm { background-color: #1e293b; border-top-color: #475569; color: #f8fafc; }
+        .theme-storm .date, .theme-storm .desc, .theme-storm .historical { color: #cbd5e1; }
+        .theme-storm::after { /* The Lightning Flash Overlay */
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 1;
+            background-color: #ffffff; opacity: 0; pointer-events: none;
+            animation: lightningStrike 6s infinite;
+        }
+        @keyframes lightningStrike {
+            0%, 93%, 96%, 100% { opacity: 0; }
+            94% { opacity: 0.9; } /* First bright flash */
+            95% { opacity: 0.2; }
+            97% { opacity: 0.8; } /* Secondary flicker */
+            98% { opacity: 0; }
+        }
+
+        /* 3. Heat Wave: Glowing, pulsing opacity */
+        .theme-heat { border-top-color: var(--alert-orange); background-color: #fff7ed; }
+        .theme-heat::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0;
+            background: radial-gradient(circle at top right, rgba(249, 115, 22, 0.2), transparent 70%);
+            animation: pulseGlow 3s ease-in-out infinite alternate; pointer-events: none;
+        }
+
+        /* 4. Cold Wave: Frosty pulsing opacity */
+        .theme-cold { border-top-color: #2dd4bf; background-color: #f0fdfa; }
+        .theme-cold::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0;
+            background: radial-gradient(circle at bottom left, rgba(45, 212, 191, 0.25), transparent 70%);
+            animation: pulseGlow 3s ease-in-out infinite alternate; pointer-events: none;
+        }
+        @keyframes pulseGlow { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        /* Badges */
+        .alerts-container { margin-top: auto; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 10px; display: flex; flex-direction: column; gap: 5px; position: relative; z-index: 2;}
+        .badge { font-size: 0.75em; padding: 6px 8px; border-radius: 4px; font-weight: bold; display: block; text-align: center; }
+        .badge.green { background-color: rgba(34, 197, 94, 0.15); color: #166534; }
+        .badge.yellow { background-color: rgba(234, 179, 8, 0.2); color: #854d0e; }
+        .badge.orange { background-color: var(--alert-orange); color: white; }
+        .badge.red { background-color: var(--alert-red); color: white; }
+
+        .chart-container { background: var(--card-bg); padding: 20px; border-radius: 8px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        /* Modal Styles */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(4px); }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; max-width: 500px; width: 90%; box-shadow: 0 10px 30px rgba(0,0,0,0.3); transition: background-color 0.3s; }
+        .modal-close { position: absolute; top: 15px; right: 20px; font-size: 1.5em; cursor: pointer; color: #94a3b8; transition: color 0.2s; z-index: 10;}
+        .modal-close:hover { color: var(--alert-red); }
+        .modal-details { margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.05); border-radius: 8px; font-size: 0.9em; line-height: 1.5; border: 1px solid rgba(0,0,0,0.1);}
+        
+        /* Modal dark theme overrides */
+        .theme-storm .modal-details { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2); color: #e2e8f0; }
+        .theme-storm #modal-desc { color: #94a3b8; }
+        .theme-storm h2 { color: #ffffff; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <div class="header-container">
+            <div>
+                <h1 id="station-title">Loading Weather Desk...</h1>
+                <div class="subtitle">7-Day Forecast & Historical Anomaly Tracking</div>
+            </div>
+            <button class="export-btn" id="export-btn" onclick="exportReport()">
+                📋 Export Alert Report
+            </button>
+        </div>
+
+        <div id="global-alerts"></div>
+        <div class="forecast-grid" id="forecast-grid"></div>
+
+        <div class="chart-container">
+            <canvas id="weatherChart"></canvas>
+        </div>
+    </div>
+
+    <!-- The Deep Dive Modal -->
+    <div class="modal-overlay" id="deep-dive-modal" onclick="closeModal(event)">
+        <!-- The content box has both modal classes and animated-container for effects -->
+        <div class="modal-content animated-container" id="modal-content-box" onclick="event.stopPropagation()">
+            <div class="modal-close" onclick="closeModal(event)">&times;</div>
+            <h2 id="modal-date" style="margin-top: 0; display: flex; align-items: center; gap: 10px;"></h2>
+            <div id="modal-desc" style="font-style: italic; color: #64748b; margin-bottom: 20px;"></div>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;" id="modal-badges"></div>
+            <div class="modal-details" id="modal-math"></div>
+        </div>
+    </div>
+
+    <script>
+        const summerstartDoy = 90; 
+        const summerendDoy = 270;  
+        let reportText = ""; 
+
+        async function initDashboard() {
+            try {
+                const response = await fetch('warning.json');
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                const data = await response.json();
+
+                document.getElementById('station-title').textContent = `${data.station} Weather Desk`;
+
+                const grid = document.getElementById('forecast-grid');
+                const alertsContainer = document.getElementById('global-alerts');
+                let hasGlobalRedAlert = false;
+                
+                reportText = `🚨 WEATHER DESK ALERT REPORT - ${data.station.toUpperCase()} 🚨\nGenerated: ${new Date().toLocaleString()}\n\n`;
+
+                data['7days_forecast'].forEach((day, index) => {
+                    const hist = data.historical_stats[index];
+                    const descLower = day.desc.toLowerCase();
+                    
+                    // --- PRECIPITATION LOGIC ---
+                    let precipClass = 'green'; let precipText = 'No Precipitation Alert'; let weatherIcon = '☁️';
+                    if (descLower.includes('thunderstorm')) { precipClass = 'red'; precipText = 'Thunderstorm Warning'; weatherIcon = '⛈️'; } 
+                    else if (descLower.includes('heavy rain')) { precipClass = 'orange'; precipText = 'Heavy Rain Alert'; weatherIcon = '🌧️'; } 
+                    else if (descLower.includes('rain') && !descLower.includes('no rain')) { precipClass = 'yellow'; precipText = 'Rain Expected'; weatherIcon = '🌦️'; }
+
+                    // --- TEMPERATURE LOGIC ---
+                    const isSummer = day.doy > summerstartDoy && day.doy < summerendDoy;
+                    let tempClass = 'green'; let tempText = 'No Temp Alert'; let tempColor = 'inherit';
+                    let differenceMath = ""; 
+
+                    if (isSummer) {
+                        if (day.temp > hist.weekly_stat.max) {
+                            tempClass = 'red'; tempText = 'Weekly Temp Anomaly'; tempColor = 'var(--alert-red)'; hasGlobalRedAlert = true;
+                            differenceMath = `Exceeds weekly maximum by ${(day.temp - hist.weekly_stat.max).toFixed(1)}°C`;
+                        } else if (day.temp > hist.daily_stat.max) {
+                            tempClass = 'orange'; tempText = 'Daily Temp Anomaly'; tempColor = 'var(--alert-orange)';
+                            differenceMath = `Exceeds daily maximum by ${(day.temp - hist.daily_stat.max).toFixed(1)}°C`;
+                        } else { differenceMath = `Within normal limits.`; }
+                    } else {
+                        if (day.temp < hist.weekly_stat.min) {
+                            tempClass = 'red'; tempText = 'Weekly Temp Anomaly'; tempColor = 'var(--alert-red)'; hasGlobalRedAlert = true;
+                            differenceMath = `Drops below weekly minimum by ${(hist.weekly_stat.min - day.temp).toFixed(1)}°C`;
+                        } else if (day.temp < hist.daily_stat.min) {
+                            tempClass = 'orange'; tempText = 'Daily Temp Anomaly'; tempColor = 'var(--alert-orange)';
+                            differenceMath = `Drops below daily minimum by ${(hist.daily_stat.min - day.temp).toFixed(1)}°C`;
+                        } else { differenceMath = `Within normal limits.`; }
+                    }
+
+                    // --- THEME ASSIGNMENT LOGIC ---
+                    let themeClass = '';
+                    if (precipClass === 'red') {
+                        themeClass = 'theme-storm';
+                        tempColor = '#fca5a5'; 
+                    } else if (precipClass === 'orange' || precipClass === 'yellow') {
+                        themeClass = 'theme-rain';
+                    } else if (tempClass === 'red' || tempClass === 'orange') {
+                        if (isSummer) themeClass = 'theme-heat';
+                        else themeClass = 'theme-cold';
+                    }
+
+                    // --- EXPORT BUILDER ---
+                    if (precipClass !== 'green' || tempClass !== 'green') {
+                        reportText += `📅 ${day.date.substring(5)} (${day.desc})\n`;
+                        if (tempClass !== 'green') reportText += `   🌡️ ${tempText} | Forecast: ${day.temp}°C (${differenceMath})\n`;
+                        if (precipClass !== 'green') reportText += `   ⛈️ Precipitation: ${precipText}\n`;
+                        reportText += `\n`;
+                    }
+
+                    // --- UI CARD BUILDER ---
+                    const card = document.createElement('div');
+                    card.className = `day-card animated-container ${themeClass}`; // Adding animation container
+                    
+                    // Pass the dynamic themeClass into the modal function
+                    card.onclick = () => openModal(day, hist, weatherIcon, precipClass, precipText, tempClass, tempText, differenceMath, themeClass, tempColor);
+
+                    card.innerHTML = `
+                        <div class="date">${day.date.substring(5)} ${weatherIcon}</div>
+                        <div class="desc">${day.desc}</div>
+                        <div class="temps" style="color: ${tempColor}">${day.temp.toFixed(1)}°C</div>
+                        <div class="historical">
+                            Daily: ${hist.daily_stat.min.toFixed(1)} - ${hist.daily_stat.max.toFixed(1)}<br>
+                            Weekly: ${hist.weekly_stat.min.toFixed(1)} - ${hist.weekly_stat.max.toFixed(1)}
+                        </div>
+                        <div class="alerts-container">
+                            <div class="badge ${precipClass}">${precipClass !== 'green' ? '⚠️ ' : '✅ '}${precipText}</div>
+                            <div class="badge ${tempClass}">${tempClass !== 'green' ? '⚠️ ' : '✅ '}${tempText}</div>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                if (hasGlobalRedAlert) { alertsContainer.innerHTML = `<div class="alert-banner red">🚨 CRITICAL RED ALERT: Forecasted temperatures have breached historical weekly extremes.</div>`; }
+                if (reportText.split('\n').length <= 4) { reportText += "✅ All systems normal. No active severe warnings for the next 7 days."; }
+
+                // Render Chart 
+                const ctx = document.getElementById('weatherChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data['7days_forecast'].map(d => d.date.substring(5)),
+                        datasets: [
+                            { label: 'Forecast Temp (°C)', data: data['7days_forecast'].map(d => d.temp), borderColor: '#0f172a', backgroundColor: '#0f172a', borderWidth: 3, zIndex: 10, pointRadius: 5 },
+                            { label: 'Historical Daily Max', data: data.historical_stats.map(d => d.daily_stat.max), borderColor: 'red', backgroundColor: 'rgba(34, 197, 94, 0.2)', pointBackgroundColor: 'red', borderWidth: 2, pointRadius: 4, fill: 2 },
+                            { label: 'Historical Daily Min', data: data.historical_stats.map(d => d.daily_stat.min), borderColor: 'blue', pointBackgroundColor: 'blue', backgroundColor: 'transparent', borderWidth: 2, pointRadius: 4, fill: false },
+                            { label: 'Historical Weekly Max', data: data.historical_stats.map(d => d.weekly_stat.max), borderColor: 'rgba(255, 0, 0, 0.5)', borderDash: [5, 5], borderWidth: 2, pointRadius: 0, fill: false },
+                            { label: 'Historical Weekly Min', data: data.historical_stats.map(d => d.weekly_stat.min), borderColor: 'rgba(0, 0, 255, 0.5)', borderDash: [5, 5], borderWidth: 2, pointRadius: 0, fill: false }
+                        ]
+                    },
+                    options: { responsive: true, plugins: { title: { display: true, text: 'Forecast vs Historical Range Comparison' }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { title: { display: true, text: 'Temperature (°C)' } } } }
+                });
+
+            } catch (error) { document.getElementById('global-alerts').innerHTML = `<div class="alert-banner red" style="display:block;">❌ Failed to load warning.json. Ensure the local server is running.</div>`; }
+        }
+
+        // --- MODAL CONTROLLER ---
+        function openModal(day, hist, icon, pClass, pText, tClass, tText, mathDetails, themeClass, tempColor) {
+            const modalBox = document.getElementById('modal-content-box');
+            
+            // Reset and apply theme to the modal box itself
+            modalBox.className = 'modal-content animated-container';
+            if (themeClass) { modalBox.classList.add(themeClass); }
+
+            document.getElementById('modal-date').innerHTML = `${day.date} ${icon} <span style="font-size: 1.2em; margin-left: auto; color: ${tempColor};">${day.temp}°C</span>`;
+            document.getElementById('modal-desc').textContent = `"${day.desc}"`;
+            document.getElementById('modal-badges').innerHTML = `
+                <div class="badge ${pClass}" style="flex:1; font-size: 0.9em;">${pClass !== 'green' ? '⚠️ ' : '✅ '}${pText}</div>
+                <div class="badge ${tClass}" style="flex:1; font-size: 0.9em;">${tClass !== 'green' ? '⚠️ ' : '✅ '}${tText}</div>
+            `;
+            document.getElementById('modal-math').innerHTML = `
+                <strong>Anomaly Analysis:</strong><br>${mathDetails}<br><br>
+                <strong>Daily Boundaries:</strong> ${hist.daily_stat.min.toFixed(1)}°C to ${hist.daily_stat.max.toFixed(1)}°C<br>
+                <strong>Weekly Boundaries:</strong> ${hist.weekly_stat.min.toFixed(1)}°C to ${hist.weekly_stat.max.toFixed(1)}°C
+            `;
+            
+            document.getElementById('deep-dive-modal').style.display = 'flex';
+        }
+
+        function closeModal(e) { 
+            // Close if clicking outside the box, or hitting the X button
+            if(e.target.id === 'deep-dive-modal' || e.target.classList.contains('modal-close')){ 
+                document.getElementById('deep-dive-modal').style.display = 'none'; 
+                // Strip the theme class back off so it doesn't flash on next open
+                document.getElementById('modal-content-box').className = 'modal-content animated-container';
+            } 
+        }
+
+        function exportReport() {
+            navigator.clipboard.writeText(reportText).then(() => {
+                const btn = document.getElementById('export-btn');
+                btn.innerHTML = "✅ Copied to Clipboard!"; btn.classList.add('success');
+                setTimeout(() => { btn.innerHTML = "📋 Export Alert Report"; btn.classList.remove('success'); }, 3000);
+            }).catch(err => { alert("Failed to copy report to clipboard."); });
+        }
+
+        window.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>
