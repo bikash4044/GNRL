@@ -1,0 +1,10 @@
+{
+  "station_network": "GNRL Core",
+  "timestamp": "2026-06-08T15:22:00Z",
+  "sensors": [
+    { "name": "SCADA Uplink", "value": "ONLINE", "unit": "", "status": "ok" },
+    { "name": "Anemometer (Wind)", "value": 14.2, "unit": "km/h", "status": "ok" },
+    { "name": "H2S Monitor", "value": 0.0, "unit": "ppm", "status": "ok" },
+    { "name": "Rig Thermometer", "value": 42.1, "unit": "°C", "status": "warning" }
+  ]
+}

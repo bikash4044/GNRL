@@ -1,0 +1,10 @@
+{
+  "last_alert": {
+    "type": "HARDWARE ALERT",
+    "timestamp": "08 JUN 2026 | 14:15 IST",
+    "station": "Kanwara",
+    "message": "Sustained wind speeds exceeding 40km/h safe limits. Crane and elevated derrick operations automatically suspended by safety matrix.",
+    "severity": "critical",
+    "resolved": false
+  }
+}
